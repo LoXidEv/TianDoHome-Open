@@ -1,3 +1,5 @@
+![项目封面](https://static.loxi.work/retouch_2027010122492090.13mnnzw6es.webp)
+
 # TianDoHome
 
 一个用 Vue 3 写的个人站模板，配置驱动：站点内容、主题颜色、导航、项目、友链、博客、签名墙、音乐墙、朋友圈和后台管理都能直接在仓库里改，不用动组件代码。前端和 Serverless API 放在同一个仓库里，推到 Vercel 就能跑起来，也可以分离部署或自己托管。

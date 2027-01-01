@@ -1,0 +1,297 @@
+@font-face {
+  font-family: 'HooskaiChamferedSquare';
+  src: url('/font/HooskaiChamferedSquare-Regular.ttf');
+}
+
+@font-face {
+  font-family: 'Poppins Bold';
+  src: url('/font/Poppins-Bold.ttf');
+}
+
+@font-face {
+  font-family: 'Poppins SemiBold';
+  src: url('/font/Poppins-SemiBold.ttf');
+}
+
+@font-face {
+  font-family: 'Poppins Regular';
+  src: url('/font/Poppins-Regular.ttf');
+}
+
+@font-face {
+  font-family: 'MonaspaceKryptonVarVF';
+  src: url('/font/MonaspaceKryptonVarVF.ttf');
+}
+
+@font-face {
+  font-family: 'GenSenRounded-B';
+  src: url('/font/GenSenRounded/GenSenRounded-B.ttc');
+}
+
+@font-face {
+  font-family: 'GenSenRounded-R';
+  src: url('/font/GenSenRounded/GenSenRounded-R.ttc');
+}
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+  scrollbar-width: none;
+}
+
+:root {
+  /* 主题变量（颜色 / 圆角 / 动效节奏）统一在 src/config/theme.jsonc 中配置，
+     由 src/main.js 在启动时写入根元素。此处保留默认值兜底。 */
+  --transition-base: all var(--duration-base) var(--ease-out);
+
+  /* animate.css 全局时长（Navbar 入场动画） */
+  --animate-duration: var(--duration-slow);
+
+  /* v-reveal / 页面折叠动效默认值 */
+  --motion-duration: 0.7s;
+  --motion-blur: 10px;
+  --motion-distance: 20px;
+  --fold-angle: 18deg;
+  --motion-stagger: 45ms;
+
+  /* 全局鼠标视差（App.vue 写入，范围 -1 ~ 1） */
+  --pointer-x: 0;
+  --pointer-y: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'GenSenRounded-R';
+  min-width: 320px;
+  color: var(--text-color);
+  background-color: var(--background-color);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+a {
+  color: inherit;
+}
+
+::selection {
+  color: var(--background-color);
+  background-color: var(--theme-color);
+}
+
+/* ===== 全站输入控件：统一自带 2px 描边，聚焦切换主题色 =====
+   使用 :where 将优先级归零，方便个别组件（如博客毛玻璃搜索框）覆盖 */
+:where(input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']), textarea, select) {
+  border: 2px solid var(--theme-color-3);
+  border-radius: var(--border-radius);
+  transition: border-color var(--duration-base) var(--ease-out);
+}
+
+:where(input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']):focus, textarea:focus, select:focus) {
+  border-color: var(--theme-color);
+  outline: none;
+}
+
+/* ===== 按钮系统：描边 / 实心两种，交互统一 ===== */
+.loxi_button {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border: 2px solid var(--theme-color);
+  border-color: color-mix(in srgb, var(--theme-color) 45%, transparent);
+  border-radius: var(--border-radius);
+  background-color: transparent;
+  color: var(--theme-color);
+  font-family: 'Poppins SemiBold';
+  font-size: 13px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    color 0.45s var(--ease-out),
+    background-color 0.45s var(--ease-out),
+    border-color 0.45s var(--ease-out),
+    transform 0.16s var(--ease-out);
+}
+
+/* 悬停 / 鼠标靠近时用渐变层缓慢淡入，避免直接跳变背景色 */
+.loxi_button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: linear-gradient(135deg,
+      color-mix(in srgb, var(--theme-color) 16%, transparent),
+      color-mix(in srgb, var(--theme-color) 6%, transparent));
+  /* --button-near 由 main.js 依据鼠标与按钮的距离写入（0~1） */
+  opacity: calc(var(--button-near, 0) * 0.9);
+  transition: opacity 0.3s var(--ease-out);
+  pointer-events: none;
+}
+
+.loxi_button:hover {
+  border-color: var(--theme-color);
+  transform: translateY(-1px);
+}
+
+.loxi_button:hover::before {
+  opacity: 1;
+}
+
+.loxi_button:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.loxi_button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--theme-color) 55%, transparent);
+  outline-offset: 2px;
+}
+
+.loxi_button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.loxi_button:disabled::before {
+  opacity: 0;
+}
+
+/* 实心主按钮 */
+.loxi_button--primary {
+  border-color: transparent;
+  background-color: var(--theme-color);
+  color: #ffffff;
+}
+
+/* 主按钮的高光渐变随鼠标靠近逐渐增强 */
+.loxi_button--primary::before {
+  background-image: linear-gradient(135deg,
+      color-mix(in srgb, #ffffff 20%, transparent),
+      transparent 65%);
+  opacity: calc(0.45 + var(--button-near, 0) * 0.45);
+}
+
+.loxi_button--primary:hover {
+  border-color: transparent;
+  background-color: var(--theme-color);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.loxi_button--primary:hover::before {
+  opacity: 0.9;
+}
+
+.loxi_button--primary:active {
+  transform: translateY(0) scale(0.97);
+}
+
+/* ===== 页面切换：iOS 折叠屏式展开 ===== */
+.page-enter-active {
+  transform-origin: top center;
+  animation: page-fold-in var(--motion-duration) var(--ease-out) both;
+}
+
+.page-leave-active {
+  transform-origin: top center;
+  animation: page-fold-out var(--duration-base) var(--ease-in-out) both;
+}
+
+@keyframes page-fold-in {
+  from {
+    opacity: 0;
+    filter: blur(var(--motion-blur));
+    transform: perspective(1600px) rotateX(calc(var(--fold-angle) * -1)) translateY(24px) scale(0.975);
+  }
+
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: perspective(1600px) rotateX(0) translateY(0) scale(1);
+  }
+}
+
+@keyframes page-fold-out {
+  from {
+    opacity: 1;
+    filter: blur(0);
+    transform: perspective(1600px) rotateX(0) translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    filter: blur(var(--motion-blur));
+    transform: perspective(1600px) rotateX(calc(var(--fold-angle) * 0.5)) translateY(-12px);
+  }
+}
+
+/* ===== 滚动显现 / 消失（v-reveal） ===== */
+.reveal-item {
+  opacity: 0;
+  filter: blur(var(--motion-blur));
+  transform: perspective(1200px)
+    translate3d(0, var(--reveal-shift, var(--motion-distance)), 0)
+    rotateX(calc(var(--fold-angle) * -0.4));
+  transform-origin: center top;
+  transition:
+    opacity var(--motion-duration) var(--ease-out),
+    filter var(--motion-duration) var(--ease-out),
+    transform var(--motion-duration) var(--ease-out);
+  will-change: opacity, filter, transform;
+}
+
+.reveal-item:not(.is-visible) {
+  pointer-events: none;
+}
+
+.reveal-item.is-visible {
+  opacity: 1;
+  filter: blur(0);
+  transform: none;
+}
+
+/* 用户关闭滚动动效：内容直接常显，仅影响滚动显现，不影响页面切换 / 视差 */
+.scroll-motion-off .reveal-item {
+  opacity: 1;
+  filter: none;
+  transform: none;
+  transition: none;
+  pointer-events: auto;
+  will-change: auto;
+}
+
+/* ===== 尊重系统「减弱动效」偏好 ===== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .reveal-item {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    pointer-events: auto;
+  }
+}
+
+/* ===== 文章阅读页：降低全站背景图不透明度，正文直接浮在更干净的背景上 ===== */
+html.is-reading:not(.parallax-view) .site_background {
+  opacity: 0.1 !important;
+}

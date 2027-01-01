@@ -1,0 +1,20 @@
+{
+  "rewrites": [
+    {
+      "source": "/feed.xml",
+      "destination": "/api/feed"
+    },
+    {
+      "source": "/api/posts/:id",
+      "destination": "/api/posts?id=:id"
+    },
+    {
+      "source": "/api/dashboard/posts/:id",
+      "destination": "/api/dashboard/posts?id=:id"
+    },
+    {
+      "source": "/((?!api/|feed\\.xml|[^/]+\\.[^/]+$).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

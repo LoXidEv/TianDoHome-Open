@@ -1,0 +1,740 @@
+// ============================================================================
+// 网站主配置文件（JSONC 格式，支持 // 行注释与 /* ... */ 块注释）
+//
+// 说明：
+// 1. 这是全站唯一的配置源，组件统一通过 `import config from '@/config'` 读取。
+// 2. 带 Key 后缀的字段（如 titleKey / nameKey / contentKey）填写 i18n 的 key，
+//    文案在 src/i18n/locales/*.json 中维护，便于多语言切换。
+// 3. 也可以直接用 title / content 等字段写死文案，适合不需要翻译的内容。
+// 4. 修改保存后开发服务器会自动热更新；构建时会自动移除注释。
+// 5. 下面所有内容都是占位示例，改成你自己的内容即可；详细说明见 README.md。
+// ============================================================================
+{
+  // --------------------------------------------------------------------------
+  // 站点基础信息
+  // --------------------------------------------------------------------------
+  "site": {
+    "htmlLang": "zh-CN", // 页面 <html lang> 属性，影响浏览器语言判断与无障碍
+    "favicon": "/favicon.ico", // 浏览器标签页图标路径
+    "titleKey": "website.title", // 浏览器标题对应的 i18n key
+    "defaultLocale": "zh", // 默认语言代码
+    "fallbackLocale": "zh", // 缺失翻译时的回退语言
+    "locales": [
+      // 可选语言列表；新增语言需同时提供 src/i18n/locales/<code>.json
+      {
+        "code": "zh",
+        "name": "简体中文"
+      },
+      {
+        "code": "tc",
+        "name": "繁體中文"
+      },
+      {
+        "code": "en",
+        "name": "English"
+      }
+    ]
+  },
+  // 主题变量（颜色 / 圆角 / 动效）已独立到 src/config/theme.jsonc，可按需自定义
+  // --------------------------------------------------------------------------
+  // 静态资源路径（相对 public 目录或以 http(s) 开头的远程地址）
+  // public/img/placeholder/ 下的文件只是占位图，换成自己的图片即可
+  // --------------------------------------------------------------------------
+  "assets": {
+    "logo": "/img/logo/TianDoSLogo.svg", // 站点 Logo（导航栏菜单、页脚、播放器兜底封面）
+    "titleLogo": "/img/logo/TianDoSLogo.svg", // 标题卡片右下角装饰图（留空不显示）
+    "avatar": "/img/logo/TianDoSLogo.svg", // 主页横幅头像
+    "runner": "/img/placeholder/logo.svg", // 彩蛋小游戏角色（建议透明底 PNG，留空则显示默认方块）
+    "homeBackground": "/img/placeholder/banner.svg", // 主页横幅资料区背景
+    "footerCharacters": [], // 页脚飘落的人物小图数组（透明底 PNG / WebP，留空则不飘落）
+    "homeBackgroundArtist": "", // 首页右下角人物形象的画师署名（留空不显示）
+    "homeBackgroundArtistAvatar": "", // 画师头像（留空不显示）
+    "homeBackgroundArtistNoteKey": "", // 画师备注文案 key（留空时可用 homeBackgroundArtistNote 直接写文本）
+    "homeBackgroundArtistDetail": [], // 点击画师卡片后展示的约稿信息（字符串数组，也可写成一段字符串）
+    "pageBackground": "/img/placeholder/background.svg", // 全站页面背景图
+    "signatureBackground": "/img/placeholder/background.svg", // 签名墙页面全屏背景图
+    "menuIcon": "/img/icon/menu.png", // 导航栏菜单图标
+    "langIcon": "/img/icon/lang.png", // 语言切换图标
+    "notFoundLeft": "/img/placeholder/cover.svg", // 404 左图（留空不显示）
+    "notFoundRight": "/img/placeholder/cover.svg" // 404 右图（留空不显示）
+  },
+  // --------------------------------------------------------------------------
+  // 主页横幅
+  // --------------------------------------------------------------------------
+  "banner": {
+    "enabled": true, // 是否显示横幅
+    "image": "/img/placeholder/banner.svg", // 横幅背景图
+    "alt": "Banner", // 图片替代文本
+    "overlays": [
+      // 叠加文案配置（保留字段；当前首页卡片已不渲染文字）
+      {
+        "text": "A journey of a thousand miles begins with a single step.",
+        "top": "10px", // 定位：top / left / right 可组合
+        "left": "10px",
+        "hideOnMobile": false // 是否在移动端隐藏
+      },
+      {
+        "text": "Stay hungry, stay foolish.",
+        "top": "305px",
+        "right": "10px",
+        "hideOnMobile": true
+      }
+    ]
+  },
+  // --------------------------------------------------------------------------
+  // 全站视差背景（固定铺满整个窗口 / body，不随内容滚动）
+  //
+  // layers 按从远到近的顺序填写，每层字段：
+  //   id        唯一标识
+  //   src       图片路径（建议透明 PNG / WebP）
+  //   depth     鼠标视差强度：0~1，越大越靠前
+  //   z         层级，越大越靠前
+  //   scale     缩放系数，默认 1.05，避免位移后边缘露白
+  //   position  object-position，默认 center
+  //   opacity   单层透明度，默认 1
+  //   enabled   false 时跳过该层
+  //
+  // opacity：背景整体不透明度（0~1，默认 0.45）；越低背景越淡、内容越清晰。
+  // blur：背景模糊半径（px，默认 6）；0 表示不模糊，欣赏视差模式下自动恢复清晰。
+  // layers 为空或 enabled: false 时不渲染背景，页面保持纯白。
+  // --------------------------------------------------------------------------
+  "parallax": {
+    "enabled": false, // 准备好多层透明插图后改为 true，并在 layers 中填自己的图片
+    "opacity": 0.45, // 背景整体不透明度（0~1），调低可提升内容可读性
+    "blur": 6, // 背景模糊半径（px），调大更柔和
+    "mouseStrength": 24, // 鼠标视差最大位移（px）
+    "layers": [
+      // 示例（准备好图片后取消注释并替换路径）
+      // { "id": "sky", "src": "/img/parallax/sky.webp", "depth": 0.1, "z": 1 },
+      // { "id": "character", "src": "/img/parallax/character.webp", "depth": 0.6, "z": 2 },
+      // { "id": "petals", "src": "/img/parallax/petals.webp", "depth": 0.8, "z": 4 }
+    ]
+  },
+  // --------------------------------------------------------------------------
+  // 层叠卡片画廊（艺术作品 / 照片墙等）
+  //
+  // 以层叠卡片展示图片，仅显示图片，鼠标悬停时原地放大当前卡片。
+  // artist：顶部展示的艺术家头像 / 名称 / 介绍（可省略）
+  // notice / noticeKey：版权说明，留空时使用 i18n 的 gallery.notice
+  // images：图片数组，支持 { src, alt, enabled }
+  // 在 layout 的 blocks 里写 { "type": "gallery", "source": "gallery" } 才会渲染
+  // --------------------------------------------------------------------------
+  "gallery": {
+    "enabled": false, // 默认关闭，放入自己的图片后改为 true
+    "notice": "", // 版权说明；留空时使用 i18n 的 gallery.notice（也可改用 noticeKey 指向文案 key）
+    "artist": {
+      "avatar": "",
+      "name": "",
+      "intro": ""
+    },
+    "images": [
+      {
+        "src": "/img/placeholder/cover.svg",
+        "alt": "sample 1"
+      },
+      {
+        "src": "/img/placeholder/cover.svg",
+        "alt": "sample 2"
+      }
+    ]
+  },
+  // --------------------------------------------------------------------------
+  // 底部导航分类（动态展示：当前分类 + 相邻分类 + 首尾分类）
+  // 展开菜单仍使用下方 navbar 的全部入口
+  // --------------------------------------------------------------------------
+  "navGroups": [
+    {
+      "id": "home",
+      "nameKey": "navbar.home",
+      "section": "home"
+    },
+    {
+      "id": "about",
+      "nameKey": "navbar.about",
+      "section": "about"
+    },
+    {
+      "id": "works",
+      "nameKey": "navbar.works",
+      "section": "works"
+    },
+    {
+      "id": "community",
+      "nameKey": "navbar.community",
+      "section": "community"
+    },
+    {
+      "id": "support",
+      "nameKey": "navbar.support",
+      "section": "support"
+    }
+  ],
+  // --------------------------------------------------------------------------
+  // 页面内容顺序（高度可定制）
+  //
+  // 数组顺序 = 页面从上到下的顺序；section 内 blocks 的顺序 = 内容块顺序。
+  // 可以随意调整区块顺序、把内容块移动到其它 section，或新增 / 拆分 section。
+  //
+  // section：
+  //   type        home（首页横幅，忽略 blocks）| section（普通区块）
+  //   id          锚点 id；home/about/works/community/support 同时被 navGroups 使用
+  //   titleKey    标题文案 key（也可用 title 直接写文本；留空则不渲染标题）
+  //   subtitleKey 副标题文案 key（也可用 subtitle）
+  //   enabled     false 时跳过该区块
+  //   blocks      内容块数组
+  //
+  // block：
+  //   type        about | gallery | organization | projects | resources | posts | contact | friend | donate | custom
+  //               gallery 渲染层叠卡片，source 指向下方顶层配置键（默认 gallery）
+  //               organization 渲染 projects.sections 中的组织卡片（card: organization）
+  //               posts 渲染最近文章列表，limit 控制展示数量（默认 5）
+  //               custom 需额外提供 component（src/components/custom/ 组件名）与 props
+  //   id          锚点 id（projects/resources/contact/friend/donate 供导航定位）
+  //   titleKey    内容块小标题 key（也可用 title；留空则不显示）
+  //   enabled     false 时跳过该内容块
+  // --------------------------------------------------------------------------
+  "layout": [
+    {
+      "type": "home",
+      "id": "home"
+    },
+    {
+      "type": "section",
+      "id": "about",
+      "titleKey": "title.about",
+      "subtitleKey": "title.aboutSub",
+      "blocks": [
+        {
+          "type": "about"
+        },
+        {
+          // 打开 gallery.enabled 后可把下面这行加回来，渲染画廊卡片
+          // { "type": "gallery", "titleKey": "title.gallery" },
+          "type": "organization"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "works",
+      "titleKey": "title.works",
+      "subtitleKey": "title.worksSub",
+      "blocks": [
+        {
+          "type": "projects",
+          "id": "projects",
+          "titleKey": "title.projects"
+        },
+        {
+          "type": "resources",
+          "id": "resources",
+          "titleKey": "title.resources"
+        },
+        {
+          "type": "posts",
+          "id": "posts",
+          "titleKey": "title.posts",
+          "limit": 5
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "community",
+      "titleKey": "title.community",
+      "subtitleKey": "title.communitySub",
+      "blocks": [
+        {
+          "type": "contact",
+          "id": "contact",
+          "titleKey": "title.contact"
+        },
+        {
+          "type": "friend",
+          "id": "friend",
+          "titleKey": "title.friend"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "support",
+      "titleKey": "title.support",
+      "subtitleKey": "title.supportSub",
+      "blocks": [
+        {
+          "type": "donate",
+          "id": "donate"
+        }
+      ]
+    }
+  ],
+  // --------------------------------------------------------------------------
+  // 导航栏（展开菜单的「站内」只保留会改变路由的入口：首页 + 独立页面；
+  // 首页下的分类标题折叠在「首页」里，点击直接前往对应区块）
+  // type: internal 站内区块（/about → #about）/ page 站内独立页面（如 /music）/ external 站外链接
+  // menuOnly: true 只出现在展开菜单中，不显示在底部导航条
+  // nameKey 指向 src/i18n/locales/*.json 中的文案；站外链接可直接写 name（不翻译）
+  // --------------------------------------------------------------------------
+  "navbar": [
+    {
+      "id": "home",
+      "nameKey": "navbar.home",
+      "path": "/",
+      "type": "internal",
+      "menuOnly": false
+    },
+    {
+      "id": "about",
+      "nameKey": "navbar.about",
+      "path": "/about",
+      "type": "internal",
+      "menuOnly": false
+    },
+    {
+      "id": "works",
+      "nameKey": "navbar.works",
+      "path": "/works",
+      "type": "internal",
+      "menuOnly": false
+    },
+    {
+      "id": "projects",
+      "nameKey": "navbar.projects",
+      "path": "/projects",
+      "type": "internal",
+      "menuOnly": true
+    },
+    {
+      "id": "resources",
+      "nameKey": "navbar.resources",
+      "path": "/resources",
+      "type": "internal",
+      "menuOnly": true
+    },
+    {
+      "id": "community",
+      "nameKey": "navbar.community",
+      "path": "/community",
+      "type": "internal",
+      "menuOnly": false
+    },
+    {
+      "id": "contact",
+      "nameKey": "navbar.contact",
+      "path": "/contact",
+      "type": "internal",
+      "menuOnly": true
+    },
+    {
+      "id": "friend",
+      "nameKey": "navbar.friend",
+      "path": "/friend",
+      "type": "internal",
+      "menuOnly": true
+    },
+    {
+      "id": "support",
+      "nameKey": "navbar.support",
+      "path": "/support",
+      "type": "internal",
+      "menuOnly": false
+    },
+    {
+      "id": "donate",
+      "nameKey": "navbar.donate",
+      "path": "/donate",
+      "type": "internal",
+      "menuOnly": true
+    },
+    {
+      // 独立音乐页（Bravais 墙面）：点击进入 /music
+      "id": "music",
+      "nameKey": "navbar.music",
+      "path": "/music",
+      "type": "page",
+      "menuOnly": true
+    },
+    {
+      // 独立博客页：文章墙 + 文章详情
+      "id": "blog",
+      "nameKey": "navbar.blog",
+      "path": "/blog",
+      "type": "page",
+      "menuOnly": false
+    },
+    {
+      // 独立签名墙页面：访客手写签名 + 留言展示
+      "id": "signatures",
+      "nameKey": "navbar.signatures",
+      "path": "/signatures",
+      "type": "page",
+      "menuOnly": true
+    },
+    {
+      // 朋友圈：聚合后台订阅的 RSS 文章
+      "id": "friends",
+      "nameKey": "navbar.friends",
+      "path": "/friends",
+      "type": "page",
+      "menuOnly": false
+    },
+    // 站外链接示例（展开菜单「站外」列），改成自己的账号即可
+    {
+      "id": "external-github",
+      "name": "GitHub",
+      "path": "https://github.com/yourname",
+      "type": "external",
+      "menuOnly": true
+    },
+    {
+      "id": "external-email",
+      "name": "Email",
+      "path": "mailto:you@example.com",
+      "type": "external",
+      "menuOnly": true
+    }
+  ],
+  // --------------------------------------------------------------------------
+  // 项目页（/projects）
+  //
+  // sections 为区块数组，每个区块支持两种写法：
+  // 1. 内置卡片：指定 card 为 "organization" 或 "showlist"，再提供 items 列表
+  // 2. 自定义组件：指定 component 为 src/components/custom/ 下的组件名，
+  //    并通过 props 传参（不需要 card / items）
+  // enabled 设为 false 可保留配置但暂不渲染
+  // --------------------------------------------------------------------------
+  "projects": {
+    "sections": [
+      {
+        "id": "organization",
+        "card": "organization", // 组织大卡片
+        "titleKey": "title.organization",
+        "subtitleKey": "title.organizationSub",
+        "items": [
+          {
+            "titleKey": "projects.exampleOrgTitle",
+            "contentKey": "projects.exampleOrgContent",
+            "logo": "/img/placeholder/logo.svg",
+            "link": "https://example.com"
+          }
+        ]
+      },
+      {
+        "id": "activeProjects",
+        "card": "showlist", // 通用列表卡片
+        "titleKey": "title.activeProjects",
+        "subtitleKey": "title.activeProjectsSub",
+        "items": [
+          {
+            "titleKey": "projects.exampleOneTitle",
+            "contentKey": "projects.exampleOneContent",
+            "logo": "/img/placeholder/logo.svg",
+            "link": "https://example.com/project-one"
+          },
+          {
+            "titleKey": "projects.exampleTwoTitle",
+            "contentKey": "projects.exampleTwoContent",
+            "logo": "/img/placeholder/logo.svg",
+            "link": "https://example.com/project-two"
+          }
+        ]
+      },
+      {
+        // 自定义组件示例：把 enabled 改为 true 即可在页面底部看到该卡片
+        "id": "customDemo",
+        "enabled": false,
+        "component": "NoticeCard", // 对应 src/components/custom/NoticeCard.vue
+        "props": {
+          "titleKey": "custom.demoTitle",
+          "contentKey": "custom.demoContent"
+        }
+      }
+    ]
+  },
+  // --------------------------------------------------------------------------
+  // 资源区（/resources）
+  // 使用横版大卡片展示，每张卡片提供「访问」「下载」「查看信息」三种操作，字段说明：
+  // - title/titleKey、summary/summaryKey、description/descriptionKey：
+  //   直接写文案或填 i18n key；description 支持字符串或字符串数组（多段落）
+  // - cover：封面图；images：详情弹窗中展示的图片数组（留空则使用 cover）
+  //   logo：标题旁的小图标；tags：标签数组
+  // - version / updated / size / license / platform：详情弹窗中的元信息，均可选
+  // - link：访问地址；download：下载地址（本地文件放 public/downloads/，写 /downloads/xxx.zip）
+  //   留空则不显示对应按钮
+  // - enabled 设为 false 可保留配置但暂不展示
+  // 以下 items 为示例数据，请替换为自己的资源
+  // --------------------------------------------------------------------------
+  "resources": {
+    "titleKey": "title.resources",
+    "subtitleKey": "title.resourcesSub",
+    "items": [
+      {
+        "id": "example-resource",
+        "title": "示例资源",
+        "summary": "替换为你自己的第一个资源，封面与下载地址按需填写",
+        "version": "v1.0.0",
+        "description": [
+          "这里是资源的完整介绍，可以在详情弹窗里查看。",
+          "把 resources.items 换成你自己的条目即可，不需要时可以删掉这一项。"
+        ],
+        "cover": "/img/placeholder/cover.svg",
+        "tags": [
+          "Sample"
+        ],
+        "link": "https://example.com"
+      }
+      // 完整字段示例：
+      // {
+      //   "id": "my-resource",
+      //   "title": "我的资源",
+      //   "summary": "一句话简介",
+      //   "description": ["详细介绍第一段", "第二段"],
+      //   "cover": "/img/resources/my-resource.webp",
+      //   "images": ["/img/resources/my-resource-1.webp", "/img/resources/my-resource-2.webp"],
+      //   "logo": "/img/resources/my-resource-logo.png",
+      //   "version": "v1.0.0",
+      //   "updated": "2026-11-14",
+      //   "size": "12.5 MB",
+      //   "license": "MIT",
+      //   "platform": "Windows / macOS",
+      //   "tags": ["Web", "Vue"],
+      //   "link": "https://example.com",
+      //   "download": "/downloads/my-resource.zip"
+      // }
+    ]
+  },
+  // --------------------------------------------------------------------------
+  // 关于区块
+  // cards 为卡片数组；同样支持 component + props 引用自定义组件
+  // 当前使用 AboutProfile 组件把个人简介聚合为一张大卡片，文本字段支持多语言对象
+  // --------------------------------------------------------------------------
+  "about": {
+    "titleKey": "title.about",
+    "subtitleKey": "title.aboutSub",
+    "cards": [
+      {
+        "id": "profile",
+        "component": "AboutProfile", // 对应 src/components/custom/AboutProfile.vue
+        "props": {
+          // 电脑端封面
+          "desktopImage": "/img/placeholder/banner.svg",
+          // 手机端封面（视口宽度 ≤ 640px 时使用）
+          "mobileImage": "/img/placeholder/banner.svg",
+          // 封面画师署名与头像（留空不显示）
+          "ocArtist": "",
+          "ocArtistAvatar": "",
+          "ocArtistDetail": [],
+          "skillsImage": "https://skillicons.dev/icons?i=html,css,js,ts,vue,vite,nodejs,git&theme=light",
+          // 以下文本字段支持两种写法：
+          // 1. 直接写字符串："heading": "关于我"
+          // 2. 多语言对象："heading": { "zh": "关于我", "tc": "關於我", "en": "About Me" }
+          "heading": {
+            "zh": "关于我",
+            "tc": "關於我",
+            "en": "About Me"
+          },
+          "roles": {
+            "zh": "开发者 · 设计爱好者",
+            "tc": "開發者 · 設計愛好者",
+            "en": "Developer · Design enthusiast"
+          },
+          "intro": {
+            "zh": [
+              "这里写一段自我介绍，可以分多段，每一段是一条列表项。",
+              "在 src/config/website.jsonc 的 about.cards 里修改，改完保存就会热更新。"
+            ],
+            "tc": [
+              "這裡寫一段自我介紹，可以分多段，每一段是一條列表項。",
+              "在 src/config/website.jsonc 的 about.cards 裡修改，改完儲存就會熱更新。"
+            ],
+            "en": [
+              "Write a short introduction here; each string becomes one item in the list.",
+              "Edit about.cards in src/config/website.jsonc and the dev server updates instantly."
+            ]
+          },
+          // 资料卡面板（仍属于同一张大卡片）
+          // value 留空时会显示 placeholder；wide: true 表示该字段独占一行
+          "ocTitle": {
+            "zh": "资料卡",
+            "tc": "資料卡",
+            "en": "Profile"
+          },
+          "ocSubtitle": {
+            "zh": "Profile",
+            "tc": "Profile",
+            "en": "Profile"
+          },
+          "placeholder": {
+            "zh": "待补充",
+            "tc": "待補充",
+            "en": "TBD"
+          },
+          "ocFields": [
+            {
+              "label": {
+                "zh": "名称",
+                "tc": "名稱",
+                "en": "Name"
+              },
+              "value": {
+                "zh": "你的名字",
+                "tc": "你的名字",
+                "en": "Your Name"
+              }
+            },
+            {
+              "label": {
+                "zh": "所在地",
+                "tc": "所在地",
+                "en": "Location"
+              },
+              "value": {
+                "zh": "地球",
+                "tc": "地球",
+                "en": "Earth"
+              }
+            },
+            {
+              "label": {
+                "zh": "爱好",
+                "tc": "愛好",
+                "en": "Hobbies"
+              },
+              "value": {
+                "zh": "写代码、拍照、听歌",
+                "tc": "寫程式、拍照、聽歌",
+                "en": "Coding, photography, music"
+              }
+            },
+            {
+              "label": {
+                "zh": "简介",
+                "tc": "簡介",
+                "en": "Bio"
+              },
+              "value": "",
+              "wide": true
+            }
+          ]
+        }
+      },
+      {
+        // 代码时长卡片：需要先在环境变量中配置 CODETIME_UID（codetime.dev 的用户 ID）再启用
+        "id": "codetime",
+        "enabled": false,
+        "component": "CodeTimeCard", // 对应 src/components/custom/CodeTimeCard.vue（数据来自 /api/codetime）
+        "props": {}
+      }
+    ]
+  },
+  // --------------------------------------------------------------------------
+  // 联系区块
+  // 每个条目：title 标题、link 跳转地址、logo 图标
+  // --------------------------------------------------------------------------
+  "contact": {
+    "titleKey": "title.contact",
+    "subtitleKey": "title.contactSub",
+    "links": [
+      {
+        "id": "github",
+        "title": "GitHub",
+        "link": "https://github.com/yourname",
+        "logo": "/img/logo/GitHub.svg"
+      },
+      {
+        "id": "email",
+        "title": "Email",
+        "link": "mailto:you@example.com",
+        "logo": "/img/logo/Email.svg"
+      }
+    ]
+  },
+  // --------------------------------------------------------------------------
+  // 友链区块
+  // shuffle 为 true 时每次进入页面随机排序
+  // 此处 links 为本地配置；后台「友链管理」维护的云端友链会与这里合并去重展示
+  // --------------------------------------------------------------------------
+  "friend": {
+    "titleKey": "title.friend",
+    "subtitleKey": "title.friendSub",
+    "shuffle": true,
+    // 本站友链信息（可选）：留空时自动取站点名称 / 标语 / Logo / 当前域名
+    "self": {
+      "name": "我的小站",
+      "desc": "一句话介绍你的站点",
+      "avatar": "/img/placeholder/logo.svg",
+      "link": "https://example.com/"
+    },
+    "links": [
+      {
+        "title": "示例友链 A",
+        "content": "这里显示对方站点的简介",
+        "logo": "/img/placeholder/logo.svg",
+        "link": "https://example.com/"
+      },
+      {
+        "title": "示例友链 B",
+        "content": "替换成真实的友链即可",
+        "logo": "/img/placeholder/logo.svg",
+        "link": "https://example.org/"
+      }
+    ]
+  },
+  // --------------------------------------------------------------------------
+  // 打赏区块：收款码图片与统计卡片
+  // --------------------------------------------------------------------------
+  "donate": {
+    "image": "/img/placeholder/cover.svg",
+    // 支持页统计卡片：value 数值、labelKey 多语言文案 key（也可用 label 直接写文本）
+    "stats": []
+  },
+  // --------------------------------------------------------------------------
+  // 组织卡片上的装饰头像（随机取用，留空则只显示内容）
+  // --------------------------------------------------------------------------
+  "organization": {
+    "avatars": []
+  },
+  // --------------------------------------------------------------------------
+  // 博客（/blog）
+  // 文章来自 Markdown 文件：src/content/blog/*.md，也可以在后台「文章管理」里新建
+  // frontmatter 字段：title / excerpt / date / category / tags /
+  // cover / coverAlt / readingTime / origin / source / sourceUrl / enabled；正文为 Markdown
+  // --------------------------------------------------------------------------
+  "blog": {
+    "enabled": true,
+    // 文章评论区：使用 Twikoo，每篇文章用独立 path 区分评论串；填好自己的服务地址后再打开
+    "comments": {
+      "enabled": false,
+      "envId": "https://twikoo.example.com/", // Twikoo 服务地址
+      "cdn": "https://cdn.jsdelivr.net/npm/twikoo@1/dist/twikoo.min.js" // Twikoo 脚本地址
+    }
+  },
+  // --------------------------------------------------------------------------
+  // 导航栏音乐小组件与 /music 音乐墙
+  // apiBase: NeteaseCloudMusicApi 服务地址（自行部署，或使用公开实例）
+  // playlistId: 歌单 ID（仅支持歌单模式）
+  // level: 音质，standard / higher / exhigh 等
+  // limit: 最大读取曲目数
+  // maxAttempts: 单曲加载失败时的最大尝试次数
+  // retryDelay: 两次重试之间的间隔（毫秒）
+  // --------------------------------------------------------------------------
+  "music": {
+    "apiBase": "https://your-music-api.example.com",
+    "playlistId": "",
+    "level": "standard",
+    "limit": 1000,
+    "maxAttempts": 3,
+    "retryDelay": 1200
+  },
+  // --------------------------------------------------------------------------
+  // 可选功能开关
+  // --------------------------------------------------------------------------
+  "features": {
+    "moeCounter": {
+      "enabled": false, // 是否启用萌萌计数器（使用前把 src 换成自己的计数器地址）
+      "src": "https://count.getloli.com/@yourname?theme=booru-ve&padding=7&offset=0&align=top&scale=1&pixelated=1&darkmode=auto", // 计数器图片地址（每次加载计一次访问）
+      "showDuration": 5000 // 导航栏气泡展示时长（毫秒），结束后破裂消失
+    }
+  }
+}

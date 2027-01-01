@@ -1,0 +1,46 @@
+{
+  "name": "TianDoHome",
+  "version": "0.0.0",
+  "private": false,
+  "description": "配置驱动的 Vue 3 个人站模板：博客、签名墙、音乐墙、朋友圈、后台管理与 Serverless API",
+  "license": "MIT",
+  "keywords": [
+    "vue",
+    "vue3",
+    "vite",
+    "personal-website",
+    "homepage",
+    "i18n"
+  ],
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs --fix --ignore-path .gitignore",
+    "format": "prettier --write src/",
+    "api": "node server/index.js",
+    "seed:sync": "node scripts/sync-seed.mjs"
+  },
+  "dependencies": {
+    "@mdui/icons": "^1.0.3",
+    "@paper-design/shaders": "^0.0.84",
+    "animate.css": "^4.1.1",
+    "axios": "^1.7.2",
+    "marked": "^18.4.2",
+    "qrcode": "^1.5.4",
+    "vue": "^3.4.29",
+    "vue-i18n": "^11.1.11",
+    "vue-router": "^4.3.3"
+  },
+  "devDependencies": {
+    "@rushstack/eslint-patch": "^1.8.0",
+    "@vitejs/plugin-vue": "^5.0.5",
+    "@vue/eslint-config-prettier": "^9.0.0",
+    "eslint": "^8.57.0",
+    "eslint-plugin-vue": "^9.23.0",
+    "prettier": "^3.2.5",
+    "vite": "^5.3.1",
+    "vite-plugin-vue-devtools": "^7.3.1"
+  }
+}

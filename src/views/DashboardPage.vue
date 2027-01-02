@@ -6,6 +6,7 @@ import config from '@/config'
 import { clearToken, fetchJson, getToken, setToken } from '@/utils/api'
 import { hideNotice, showNotice } from '@/utils/notice'
 import { generateCampaignPoster } from '@/utils/campaignPoster'
+import { hashPasswordForTransport } from '@/utils/password'
 
 /**
  * 后台管理系统（/dashboard，全屏桌面端布局：侧边栏 + 顶栏）
@@ -82,9 +83,11 @@ async function handleLogin() {
     }
     loginBusy.value = true
     try {
+        // 密码只以哈希形式传输，避免明文出现在网络请求与日志中
+        const passwordHash = await hashPasswordForTransport(loginForm.password)
         const result = await fetchJson(
             '/api/auth/login',
-            { method: 'POST', auth: false, body: { username: loginForm.username.trim(), password: loginForm.password } },
+            { method: 'POST', auth: false, body: { username: loginForm.username.trim(), passwordHash } },
             10000
         )
         setToken(result.token)
@@ -1540,9 +1543,14 @@ async function changePassword() {
     }
     passwordBusy.value = true
     try {
+        // 当前密码与新密码同样只传输哈希值
+        const [currentPasswordHash, newPasswordHash] = await Promise.all([
+            hashPasswordForTransport(passwordForm.currentPassword),
+            hashPasswordForTransport(passwordForm.newPassword),
+        ])
         await fetchJson('/api/auth/change-password', {
             method: 'POST',
-            body: { currentPassword: passwordForm.currentPassword, newPassword: passwordForm.newPassword },
+            body: { currentPasswordHash, newPasswordHash },
         })
         passwordForm.currentPassword = ''
         passwordForm.newPassword = ''

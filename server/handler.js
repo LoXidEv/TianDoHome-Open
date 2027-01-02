@@ -4,6 +4,7 @@ import {
     login,
     authenticate,
     changePassword,
+    isValidPasswordHash,
     getBearerToken,
     getTotpState,
     beginTotpSetup,
@@ -341,10 +342,12 @@ export async function handleApi(req, res) {
         /* ===== 鉴权 ===== */
         if (method === 'POST' && pathname === '/api/auth/login') {
             const body = await readBody(req)
-            const result = await login(
-                String(body.username || '').trim(),
-                String(body.password || '')
-            )
+            const passwordHash = String(body.passwordHash || '')
+            if (!isValidPasswordHash(passwordHash)) {
+                sendJson(res, 400, { error: '密码需经前端哈希后传输' })
+                return
+            }
+            const result = await login(String(body.username || '').trim(), passwordHash)
             if (!result) {
                 sendJson(res, 401, { error: '用户名或密码错误' })
                 return
@@ -366,8 +369,8 @@ export async function handleApi(req, res) {
             const body = await readBody(req)
             const result = await changePassword(
                 user.username,
-                String(body.currentPassword || ''),
-                String(body.newPassword || '')
+                String(body.currentPasswordHash || ''),
+                String(body.newPasswordHash || '')
             )
             if (!result.ok) {
                 sendJson(res, result.status || 400, { error: result.message })

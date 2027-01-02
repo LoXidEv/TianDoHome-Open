@@ -4,7 +4,7 @@ import { readJson, writeJson } from './storage.js'
 /**
  * 简单用户与鉴权系统：
  * - 默认管理员账号从环境变量 DASHBOARD_USERNAME / DASHBOARD_PASSWORD 读取（默认 dashboard / tiandohome2026）
- * - 密码使用 scrypt 加盐哈希保存；首次修改密码后写入存储
+ * - 密码不明文传输：前端先做 SHA-256 预哈希（见 src/utils/password.js），服务端再 scrypt 加盐哈希保存
  * - 登录成功签发 HMAC-SHA256 无状态令牌（7 天有效），放在 Authorization: Bearer <token>
  * - 双因素验证（TOTP，兼容 Google Authenticator）：
  *   启用后仅在数据库管理操作时需要额外提供 6 位验证码（X-2FA-Code 请求头）
@@ -14,6 +14,19 @@ const TOTP_STEP_MS = 30 * 1000
 const TOTP_DIGITS = 6
 const TOTP_WINDOW = 1
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+// 前端密码预哈希的域分离前缀（与 src/utils/password.js 保持一致）
+const PASSWORD_HASH_PREFIX = 'tiandohome:v1:'
+const PASSWORD_HASH_PATTERN = /^[0-9a-f]{64}$/
+
+/** 校验前端传来的密码哈希格式（SHA-256 十六进制摘要），拒绝明文密码 */
+export function isValidPasswordHash(value) {
+    return PASSWORD_HASH_PATTERN.test(String(value ?? ''))
+}
+
+/** 浏览器端预哈希的等价实现，仅用于从环境变量明文派生默认管理员密码的校验值 */
+function clientPasswordHash(password) {
+    return crypto.createHash('sha256').update(`${PASSWORD_HASH_PREFIX}${password}`).digest('hex')
+}
 
 function dashboardUsername() {
     return process.env.DASHBOARD_USERNAME || 'dashboard'
@@ -44,7 +57,7 @@ function verifyPassword(password, user) {
 }
 
 function defaultDashboard() {
-    const { salt, hash } = hashPassword(dashboardPassword())
+    const { salt, hash } = hashPassword(clientPasswordHash(dashboardPassword()))
     return {
         username: dashboardUsername(),
         salt,
@@ -294,25 +307,28 @@ export async function authenticate(token) {
     return user ? publicUser(user) : null
 }
 
-export async function login(username, password) {
-    if (!username || !password) return null
+export async function login(username, passwordHash) {
+    if (!username || !isValidPasswordHash(passwordHash)) return null
     const users = await getUsers()
     const user = users.find((item) => item.username === username)
-    if (!user || !verifyPassword(password, user)) return null
+    if (!user || !verifyPassword(passwordHash, user)) return null
     return { token: signToken(user), user: publicUser(user) }
 }
 
-export async function changePassword(username, currentPassword, newPassword) {
-    if (!newPassword || String(newPassword).length < 6) {
-        return { ok: false, status: 400, message: '新密码至少需要 6 位' }
+export async function changePassword(username, currentPasswordHash, newPasswordHash) {
+    if (!isValidPasswordHash(newPasswordHash)) {
+        return { ok: false, status: 400, message: '新密码格式不正确' }
+    }
+    if (!isValidPasswordHash(currentPasswordHash)) {
+        return { ok: false, status: 400, message: '当前密码格式不正确' }
     }
     const users = await getUsers()
     const index = users.findIndex((item) => item.username === username)
     if (index < 0) return { ok: false, status: 404, message: '用户不存在' }
-    if (!verifyPassword(currentPassword, users[index])) {
+    if (!verifyPassword(currentPasswordHash, users[index])) {
         return { ok: false, status: 400, message: '当前密码不正确' }
     }
-    const nextUser = { ...users[index], ...hashPassword(newPassword), updatedAt: new Date().toISOString() }
+    const nextUser = { ...users[index], ...hashPassword(newPasswordHash), updatedAt: new Date().toISOString() }
     users[index] = nextUser
     await saveUsers(users)
     return { ok: true, user: publicUser(nextUser) }

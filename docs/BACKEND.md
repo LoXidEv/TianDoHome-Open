@@ -54,7 +54,7 @@ server/
   signatures.js         # 签名令牌 / 访客签名 / 活动奖励 / 抽奖记录存储与 SVG 净化
   database.js           # 后台数据库管理（集合概览、指定集合读取、清空）与总览统计
   rss.js                # 朋友圈 RSS 订阅：订阅源管理、RSS/Atom 抓取解析、聚合与自动刷新
-  auth.js               # 简单用户与鉴权（scrypt 密码哈希 + HMAC 令牌 + TOTP 双因素验证）
+  auth.js               # 简单用户与鉴权（前端 SHA-256 预哈希 + scrypt 密码哈希 + HMAC 令牌 + TOTP 双因素验证）
   site.js               # 提供 RSS 订阅流所需的静态站点信息
   posts.js              # Markdown frontmatter 解析 / 渲染 / 序列化、文章读写
   seed/
@@ -251,9 +251,9 @@ VITE_API_BASE=https://api.example.com pnpm build
 | `POST` | `/api/dashboard/rss` | 是 | 添加订阅源，body `{ name?, url, siteUrl?, avatar? }`（`url` 必须为 http/https，重复地址返回 409）；添加后立即抓取一次（失败只记录 `lastError`，仍可保存）；body `{ action: 'refresh', id? }` 刷新全部启用的订阅源或指定订阅源，返回 `{ sources, refreshed, failed, totalItems }` |
 | `PUT` | `/api/dashboard/rss?id=` | 是 | 更新订阅源 `name / url / siteUrl / avatar / enabled`；地址变更时清空该源已抓取文章；启用时自动刷新一次 |
 | `DELETE` | `/api/dashboard/rss?id=` | 是 | 删除订阅源，并移除其已抓取的文章 |
-| `POST` | `/api/auth/login` | 否 | 登录，body `{ username, password }`，返回 `{ token, user }`（启用双因素后登录仍只需账号密码；`user.twoFactorEnabled` 表示是否启用） |
+| `POST` | `/api/auth/login` | 否 | 登录，body `{ username, passwordHash }`，返回 `{ token, user }`（启用双因素后登录仍只需账号密码；`user.twoFactorEnabled` 表示是否启用）。`passwordHash` 为前端预哈希值 `sha256('tiandohome:v1:' + password)` 的 64 位小写十六进制串，不接受明文密码 |
 | `GET` | `/api/auth/me` | 是 | 获取当前登录用户 |
-| `POST` | `/api/auth/change-password` | 是 | 修改密码，body `{ currentPassword, newPassword }` |
+| `POST` | `/api/auth/change-password` | 是 | 修改密码，body `{ currentPasswordHash, newPasswordHash }`（同样为前端预哈希值，非明文密码） |
 | `GET` | `/api/auth/2fa` | 是 | 查询双因素状态 `{ enabled, pending, user }` |
 | `POST` | `/api/auth/2fa-setup`（别名 `/api/auth/2fa/setup`） | 是 | 生成 TOTP 绑定密钥（未启用前可重复生成），返回 `{ secret, otpauthUrl, issuer, account, digits, period }`，前端用 `qrcode` 生成二维码供 Google Authenticator 扫描。前端统一调用单段别名 `2fa-setup / 2fa-enable / 2fa-disable`（Vercel 每一级 catch-all 只承接一段路径，深层路径由 `api/auth/2fa/[...path].js` 兼容） |
 | `POST` | `/api/auth/2fa-enable`（别名 `/api/auth/2fa/enable`） | 是 | 输入 6 位验证码确认启用，body `{ code }`，返回 `{ user }` |
@@ -271,7 +271,7 @@ VITE_API_BASE=https://api.example.com pnpm build
 | `tiandohome:signature_store` | 签名墙主存储：`{ tokens, signatures, campaigns, lottery }`（令牌、签名、活动奖励与兑换码池、抽奖记录） |
 | `tiandohome:rss_store` | 朋友圈 RSS 订阅主存储：`{ sources, items }`（订阅源与聚合后的文章，每个源最多 20 篇、总计最多 400 篇） |
 | `tiandohome:friend_links` | 友链云配置：`{ links, applications }`（云端友链与访客申请，状态 `pending / approved / rejected`） |
-| `tiandohome:users` | 管理员用户列表（scrypt 盐与哈希；启用双因素后含 `totpSecret` / `totpEnabled` / `totpEnabledAt`） |
+| `tiandohome:users` | 管理员用户列表（前端预哈希值的 scrypt 盐与哈希；启用双因素后含 `totpSecret` / `totpEnabled` / `totpEnabledAt`） |
 | `email_template` | 自定义邮件模板：`{ locales: { zh, tc, en } }`，每语言 `{ layoutHtml, emails: { lotteryWin, lotteryLose, friendApproved, friendRejected } }`（按语言分组的统一版式 + 各邮件专属主题 / 大标题 / 正文；未设置时使用内置默认模板，旧版单语言或 `winSubject` 等字段会自动迁移为简体中文） |
 
 ---
@@ -288,6 +288,7 @@ VITE_API_BASE=https://api.example.com pnpm build
 ## 9. 安全提示
 
 - 默认管理员密码仅用于本地体验，**上线前务必修改**：通过 `DASHBOARD_PASSWORD` 环境变量或 `/dashboard` 的「账号安全」页面修改。
+- 登录与修改密码均不明文传输密码：前端先做 SHA-256 预哈希（`src/utils/password.js`），请求体只携带哈希值；服务端仅接受该哈希格式（否则返回 400），再经 scrypt 加盐后写入 `tiandohome:users`。生产环境仍应全程使用 HTTPS。
 - 生产环境请设置足够随机的 `AUTH_SECRET`；修改后已签发的旧令牌会立即失效，需要重新登录。
 - 所有写入操作都要求有效登录令牌；公开读取接口仅暴露站点配置与已启用文章。
 - 「账号安全」中绑定 Google Authenticator 双因素验证后才可操作数据库：未绑定时 `GET/POST /api/dashboard/database` 一律返回 403 `totp_not_enabled`；绑定后每次读取与清空都必须携带有效的 6 位 TOTP 验证码（`X-2FA-Code` 请求头），其他后台接口与登录流程不受影响；密钥仅保存在 `tiandohome:users` 中，不会出现在备份与数据库浏览结果里。
